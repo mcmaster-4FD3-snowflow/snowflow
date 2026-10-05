@@ -42,4 +42,5 @@ class ActiveRouteResponse(BaseModel):
     total_duration_sec: int
     depot_latitude: float
     depot_longitude: float
+    overview_polyline: str
     stops: list[ActiveRouteStop]

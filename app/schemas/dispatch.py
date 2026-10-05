@@ -13,6 +13,7 @@ class DispatchRouteSummary(BaseModel):
     driver_id: UUID
     stop_count: int
     total_duration_sec: int
+    overview_polyline: str
 
 
 class DispatchRunResponse(BaseModel):
