@@ -8,7 +8,7 @@ from app.schemas.driver import Driver
 router = APIRouter(tags=["driver"])
 
 @router.get("/driver", response_model=Driver)
-def get_driver(id: int, user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
     try:
         driver_res = db.table("Driver").select("*").eq("id", user["sub"]).execute()
 
