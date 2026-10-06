@@ -1,37 +1,41 @@
 import jwt
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from app.config import settings
+from jwt import PyJWKClient
 
-app = FastAPI()
+from app.config import settings
 
 security = HTTPBearer()
 
-SUPABASE_JWT_SECRET = settings.SUPABASE_JWT
+_jwks_client: PyJWKClient | None = None
+
+
+def _jwks() -> PyJWKClient:
+    global _jwks_client
+    if _jwks_client is None:
+        _jwks_client = PyJWKClient(
+            f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/.well-known/jwks.json"
+        )
+    return _jwks_client
+
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
 ):
     token = credentials.credentials
-
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token,
-            SUPABASE_JWT_SECRET,
+            _jwks().get_signing_key_from_jwt(token).key,
             algorithms=["ES256"],
             audience="authenticated",
         )
-
-        return payload
-
     except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidAudienceError:
         raise HTTPException(
             status_code=401,
-            detail="Token expired",
+            detail="Invalid audience (token aud must be 'authenticated')",
         )
-
-    except jwt.InvalidTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid token",
-        )
+    except jwt.InvalidTokenError as exc:
+        raise HTTPException(status_code=401, detail=f"Invalid token: {exc}")
