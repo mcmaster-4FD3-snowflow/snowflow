@@ -20,7 +20,7 @@ def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
 @router.get("/driver/routes", response_model=list[Route])
 def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
     try:
-        routes_res = db.table("Job").select("*, Driver!inner(id)").eq("id", user["sub"]).execute()
+        routes_res = db.table("Route").select("*, Driver!inner(id)").eq("id", user["sub"]).execute()
         return [Route.model_validate(row) for row in routes_res.data]
 
     except Exception as e:
