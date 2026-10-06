@@ -6,6 +6,7 @@ from app.deps import get_db
 from app.schemas.customer import Customer
 from app.schemas.location import Location
 from app.schemas.route import Route, RouteStatus
+from app.jwt import get_current_user
 
 router = APIRouter(tags=["health"])
 
@@ -16,6 +17,11 @@ class DbTestResponse(BaseModel):
     sample_customers: list[Customer]
     sample_locations: list[Location]
     active_routes: list[Route]
+
+
+@router.get("/jwt")
+def get_driver(user=Depends(get_current_user)):
+    return {"user" : user}
 
 
 @router.get("/")
