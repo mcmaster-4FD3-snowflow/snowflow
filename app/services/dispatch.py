@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from supabase import Client
 
 from app.config import settings
-from app.optimizer.distance import get_duration_matrix, get_overview_polyline
+from app.optimizer.distance import get_duration_matrix, get_route_polyline
 from app.optimizer.solver import solve_vrp
 from app.schemas.dispatch import DispatchRouteSummary, DispatchRunRequest, DispatchRunResponse
 from app.schemas.job import JobStatus
@@ -79,7 +79,7 @@ def run_dispatch(db: Client, payload: DispatchRunRequest) -> DispatchRunResponse
             (locations[node]["lat"], locations[node]["lng"])
             for node in assignment["stops"]
         ]
-        overview_polyline = get_overview_polyline(
+        overview_polyline = get_route_polyline(
             ordered_coords, settings.GOOGLE_MAPS_API_KEY
         )
 

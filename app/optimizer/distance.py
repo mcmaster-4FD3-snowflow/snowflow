@@ -1,6 +1,5 @@
 """Google Maps Distance Matrix"""
 import requests
-import polyline
 
 
 def get_duration_matrix(locations, api_key):
@@ -64,5 +63,4 @@ def get_route_polyline(ordered_coords, api_key):
         raise RuntimeError(f"Directions API failed: {resp.text}")
 
     data = resp.json()
-    encoded = data["routes"][0]["polyline"]["encodedPolyline"]
-    return polyline.decode(encoded)
+    return data["routes"][0]["polyline"]["encodedPolyline"]

@@ -4,6 +4,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
 
 from app.config import settings
+from app.schemas.current_user import CurrentUser
 
 security = HTTPBearer()
 
@@ -21,15 +22,16 @@ def _jwks() -> PyJWKClient:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-):
+) -> CurrentUser:
     token = credentials.credentials
     try:
-        return jwt.decode(
+        payload = jwt.decode(
             token,
             _jwks().get_signing_key_from_jwt(token).key,
             algorithms=["ES256"],
             audience="authenticated",
         )
+        return CurrentUser.model_validate(payload)
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidAudienceError:
