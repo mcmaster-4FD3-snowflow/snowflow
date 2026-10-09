@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_KEY: str
     SUPABASE_JWT: str
+    GOOGLE_MAPS_API_KEY: str
 
     model_config = SettingsConfigDict(
         env_file=".env",

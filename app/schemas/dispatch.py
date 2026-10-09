@@ -4,8 +4,10 @@ from pydantic import BaseModel, Field
 
 
 class DispatchRunRequest(BaseModel):
-    depot_latitude: float = Field(ge=-90.0, le=90.0)
-    depot_longitude: float = Field(ge=-180.0, le=180.0)
+
+
+    depot_latitude: float = Field(ge=-90.0, le=90.0, examples=[43.2609])
+    depot_longitude: float = Field(ge=-180.0, le=180.0, examples=[-79.9192])
 
 
 class DispatchRouteSummary(BaseModel):
@@ -13,6 +15,7 @@ class DispatchRouteSummary(BaseModel):
     driver_id: UUID
     stop_count: int
     total_duration_sec: int
+    overview_polyline: str
 
 
 class DispatchRunResponse(BaseModel):

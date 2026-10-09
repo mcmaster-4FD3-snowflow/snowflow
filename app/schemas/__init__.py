@@ -1,3 +1,4 @@
+from app.schemas.current_user import CurrentUser
 from app.schemas.customer import Customer
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
 from app.schemas.driver import Driver
