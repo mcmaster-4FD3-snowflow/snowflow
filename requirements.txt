@@ -7,3 +7,4 @@ python-dotenv>=1.0.1
 ortools>=9.9.0
 requests>=2.32.0
 polyline>=2.0.0
+apscheduler>=3.10.4

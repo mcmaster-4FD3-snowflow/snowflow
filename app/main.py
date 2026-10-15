@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from datetime import datetime
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from contextlib import asynccontextmanager
 from app.api import dispatch, health, routes, stops, driver
+from app.database import get_db
 from app.services.weather import evaluate_weather_triggers
 
 scheduler = AsyncIOScheduler()
@@ -12,7 +14,7 @@ async def lifespan(app: FastAPI):
         evaluate_weather_triggers,
         trigger="interval",
         hours=6,
-        args=[app.state.db_pool],
+        args=[get_db()],
         id="weather_monitor_job",
         replace_existing=True,
         max_instances=1,

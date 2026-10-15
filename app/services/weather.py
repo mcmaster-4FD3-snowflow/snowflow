@@ -81,7 +81,7 @@ def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: i
     for loc, snow_cm in zip(locations_to_check, snow_levels):
         # Fallback to default if threshold_cm is not yet added to the table
         threshold_cm = float(loc.get("threshold_cm") or DEFAULT_FALLBACK_THRESHOLD_CM)
-        print(f"snow_cm: {snow_cm}, threshold_cm: {threshold_cm}, location: {loc.get('name')}")
+
         if snow_cm >= threshold_cm:
             logger.info(
                 f"Snow threshold triggered for {loc.get('name')} ({loc['id']}): "
