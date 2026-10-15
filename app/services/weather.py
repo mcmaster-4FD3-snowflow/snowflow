@@ -2,6 +2,8 @@ import logging
 import httpx
 from supabase import Client
 
+from app.services.notification import notify_managers_of_pending_jobs
+
 logger = logging.getLogger(__name__)
 
 OPENMETEO_URL = "https://api.open-meteo.com/v1/forecast"
@@ -44,7 +46,7 @@ def get_snowfall_for_locations(locations: list[dict], past_hours: int = 6, forec
     return accumulated
 
 
-def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: int = 3) -> list[str]:
+async def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: int = 3) -> list[str]:
     """
     Uses your existing Supabase Client to evaluate snowfall and insert pending jobs.
     """
@@ -76,12 +78,12 @@ def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: i
         return []
 
     jobs_to_insert = []
-
+    triggered_sites = []
     # 4. Compare observed snowfall against threshold
     for loc, snow_cm in zip(locations_to_check, snow_levels):
         # Fallback to default if threshold_cm is not yet added to the table
         threshold_cm = float(loc.get("threshold_cm") or DEFAULT_FALLBACK_THRESHOLD_CM)
-
+        snow_cm = 4
         if snow_cm >= threshold_cm:
             logger.info(
                 f"Snow threshold triggered for {loc.get('name')} ({loc['id']}): "
@@ -93,10 +95,15 @@ def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: i
                 "triggered_by": "SNOWFALL_THRESHOLD",
                 "trigger_depth_cm": snow_cm
             })
+            triggered_sites.append({
+                "name": loc.get("name"),
+                "snow_depth_cm": snow_cm,
+                "threshold_cm": threshold_cm
+            })
 
     # 5. Insert created jobs in batch into Supabase
     if not jobs_to_insert:
         return []
-
+    await notify_managers_of_pending_jobs(db, triggered_sites)
     insert_res = db.table("Job").insert(jobs_to_insert).execute()
     return [row["id"] for row in (insert_res.data or [])]
