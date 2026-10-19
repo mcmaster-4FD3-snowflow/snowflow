@@ -30,6 +30,9 @@ def get_current_user(
             _jwks().get_signing_key_from_jwt(token).key,
             algorithms=["ES256"],
             audience="authenticated",
+            # Tolerates small clock drift between this server and Supabase, which otherwise
+            # rejects freshly issued tokens as "not yet valid (iat)".
+            leeway=30,
         )
         return CurrentUser.model_validate(payload)
     except jwt.ExpiredSignatureError:
