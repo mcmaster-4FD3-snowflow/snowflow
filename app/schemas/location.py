@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 class Location(BaseModel):
     id: UUID
     customer_id: UUID
+    manager_id: UUID | None = None
     name: str
     address: str
     latitude: float = Field(ge=-90.0, le=90.0)

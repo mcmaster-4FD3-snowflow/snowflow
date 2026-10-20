@@ -14,6 +14,7 @@ class JobStatus(str, Enum):
 
 class JobTrigger(str, Enum):
     SNOWFALL_THRESHOLD = "SNOWFALL_THRESHOLD"
+    MANUAL = "MANUAL"
 
 
 class Job(BaseModel):

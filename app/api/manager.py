@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from supabase import Client
-from app.jwt_auth import get_current_user
+from app.jwt_auth import get_current_manager
+from app.schemas.current_user import CurrentUser
 
 from app.deps import get_db
 from app.schemas.driver import Driver
@@ -12,81 +13,87 @@ from app.schemas.job import JobStatus
 router = APIRouter(tags=["manager"])
 
 @router.get("/manager", response_model=Manager)
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_manager(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        manager_res = db.table("Manager").select("*").eq("id", user["sub"]).execute()
-
-        return Manager.model_validate(manager_res.data[0])
+        manager_res = db.table("Manager").select("*").eq("id", str(user.sub)).execute()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
+    if not manager_res.data:
+        raise HTTPException(status_code=404, detail="Manager not found for this user")
+
+    return Manager.model_validate(manager_res.data[0])
+
 @router.get("/manager/routes", response_model=list[Route])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_manager_routes(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        routes_res = db.table("Route").select("""*, Driver!inner(id, Manager!inner(id))""").eq("Driver.Manager.id", user["sub"]).execute()
+        routes_res = db.table("Route").select("*, Driver!inner(manager_id)").eq("Driver.manager_id", str(user.sub)).execute()
 
         return [Route.model_validate(row) for row in routes_res.data]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
     
-@router.get("/jobs", response_model=list[Job])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
-    try:
-        job_res = db.table("Job").select("*").execute()
+def _manager_jobs(db: Client, manager_id: str, status: JobStatus | None = None) -> list[Job]:
+    # A job belongs to the manager who owns its location.
+    query = (
+        db.table("Job")
+        .select("*, Location!inner(manager_id)")
+        .eq("Location.manager_id", manager_id)
+    )
+    if status is not None:
+        query = query.eq("status", status.value)
+    return [Job.model_validate(row) for row in query.execute().data]
 
-        return [Job.model_validate(row) for row in job_res.data]
+@router.get("/jobs", response_model=list[Job])
+def get_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:
+        return _manager_jobs(db, str(user.sub))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/jobs/assigned", response_model=list[Job])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_assigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        job_res = db.table("Job").select("*").eq("status:", JobStatus.DISPATCHED).execute()
-
-        return [Job.model_validate(row) for row in job_res.data]
+        return _manager_jobs(db, str(user.sub), JobStatus.DISPATCHED)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/jobs/unassigned", response_model=list[Job])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_unassigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        job_res = db.table("Job").select("*").eq("status:", JobStatus.PENDING).execute()
-
-        return [Job.model_validate(row) for row in job_res.data]
+        return _manager_jobs(db, str(user.sub), JobStatus.PENDING)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/jobs/completed", response_model=list[Job])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_completed_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        job_res = db.table("Job").select("*").eq("status:", JobStatus.COMPLETED).execute()
-
-        return [Job.model_validate(row) for row in job_res.data]
+        return _manager_jobs(db, str(user.sub), JobStatus.COMPLETED)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/manager/drivers", response_model=list[Driver])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_manager_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", user["sub"]).execute()
+        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", str(user.sub)).execute()
         return [Driver.model_validate(row) for row in drivers_res.data]
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/manager/drivers/active", response_model=list[Driver])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_active_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", user["sub"]).eq("is_active", True).execute()
+        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", str(user.sub)).eq("is_active", True).execute()
         return [Driver.model_validate(row) for row in drivers_res.data]
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
 @router.get("/manager/drivers/inactive", response_model=list[Driver])
-def get_driver(user=Depends(get_current_user), db: Client = Depends(get_db)):
+def get_inactive_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", user["sub"]).eq("is_active", False).execute()
+        drivers_res = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", str(user.sub)).eq("is_active", False).execute()
         return [Driver.model_validate(row) for row in drivers_res.data]
 
     except Exception as e:

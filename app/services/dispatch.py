@@ -10,21 +10,23 @@ from app.schemas.route import RouteStatus
 from app.schemas.route_stop import StopStatus
 
 
-def run_dispatch(db: Client, payload: DispatchRunRequest) -> DispatchRunResponse:
-    """Assign pending jobs to active drivers via OR-Tools and persist the routes."""
+def run_dispatch(db: Client, payload: DispatchRunRequest, manager_id: str) -> DispatchRunResponse:
+    """Assign the manager's pending jobs to their active drivers via OR-Tools and persist the routes."""
 
-    # Pending clearing jobs plus their site coordinates.
+    # Pending clearing jobs at this manager's locations, plus their site coordinates.
     jobs_res = (
         db.table("Job")
-        .select("id, status, Location(id, latitude, longitude, priority)")
+        .select("id, status, Location!inner(id, latitude, longitude, priority, manager_id)")
         .eq("status", JobStatus.PENDING.value)
+        .eq("Location.manager_id", manager_id)
         .execute()
     )
-    # Drivers flagged available for the VRP solver.
+    # This manager's drivers flagged available for the VRP solver.
     drivers_res = (
         db.table("Driver")
         .select("id")
         .eq("is_active", True)
+        .eq("manager_id", manager_id)
         .execute()
     )
 
