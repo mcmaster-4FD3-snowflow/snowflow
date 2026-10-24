@@ -13,8 +13,15 @@ def solve_vrp(
     max_shift_sec=36000,
     service_time_sec=900,
     priorities=None,
+    starts=None,
 ):
-    manager = pywrapcp.RoutingIndexManager(len(time_matrix), num_vehicles, depot)
+    # starts[v] is the node vehicle v sets out from (a driver already on the road); every vehicle ends at the depot.
+    if starts is None:
+        manager = pywrapcp.RoutingIndexManager(len(time_matrix), num_vehicles, depot)
+        start_nodes = set()
+    else:
+        manager = pywrapcp.RoutingIndexManager(len(time_matrix), num_vehicles, starts, [depot] * num_vehicles)
+        start_nodes = set(starts)
     routing = pywrapcp.RoutingModel(manager)
 
     def time_callback(from_index, to_index):
@@ -22,8 +29,8 @@ def solve_vrp(
         to_node = manager.IndexToNode(to_index)
         travel_time = time_matrix[from_node][to_node]
 
-        # Add service time when visiting a customer stop (not the depot)
-        service_cost = service_time_sec if to_node != depot else 0
+        # Add service time when visiting a customer stop (not the depot or a driver's start position)
+        service_cost = service_time_sec if to_node != depot and to_node not in start_nodes else 0
         return travel_time + service_cost
 
     transit_callback_index = routing.RegisterTransitCallback(time_callback)
@@ -37,7 +44,7 @@ def solve_vrp(
     # Prefer visiting higher-priority sites earlier (Google never sees this).
     if priorities is not None:
         for node, priority in enumerate(priorities):
-            if node == depot:
+            if node == depot or node in start_nodes:
                 continue
             index = manager.NodeToIndex(node)
             cost = PRIORITY_ARRIVAL_COST.get(priority, PRIORITY_ARRIVAL_COST[1])
