@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.schemas.location import Location
+
 
 class JobStatus(str, Enum):
     PENDING = "PENDING"
@@ -24,3 +26,8 @@ class Job(BaseModel):
     triggered_by: JobTrigger = JobTrigger.SNOWFALL_THRESHOLD
     trigger_depth_cm: float | None = None
     created_at: datetime
+
+
+class JobWithLocation(Job):
+    location: Location
+

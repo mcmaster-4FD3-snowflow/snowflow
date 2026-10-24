@@ -8,7 +8,7 @@ from app.jwt_auth import get_current_manager
 from app.schemas.current_user import CurrentUser
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
 from app.schemas.driver import Driver
-from app.schemas.job import JobStatus, Job
+from app.schemas.job import JobStatus, JobWithLocation
 from app.schemas.manager import Manager
 from app.schemas.route import Route
 from app.services.dispatch import run_dispatch
@@ -38,28 +38,28 @@ def get_manager_routes(user: CurrentUser = Depends(get_current_manager), db: Cli
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
-@router.get("/jobs", response_model=list[Job])
+@router.get("/jobs", response_model=list[JobWithLocation])
 def get_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
         return get_jobs_by_manager_id(db, str(user.sub))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
-@router.get("/jobs/assigned", response_model=list[Job])
+@router.get("/jobs/assigned", response_model=list[JobWithLocation])
 def get_assigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
         return get_jobs_by_manager_id(db, str(user.sub), JobStatus.DISPATCHED)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
-@router.get("/jobs/unassigned", response_model=list[Job])
+@router.get("/jobs/unassigned", response_model=list[JobWithLocation])
 def get_unassigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
         return get_jobs_by_manager_id(db, str(user.sub), JobStatus.PENDING)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
-@router.get("/jobs/completed", response_model=list[Job])
+@router.get("/jobs/completed", response_model=list[JobWithLocation])
 def get_completed_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
         return get_jobs_by_manager_id(db, str(user.sub), JobStatus.COMPLETED)

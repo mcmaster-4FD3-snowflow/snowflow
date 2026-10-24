@@ -111,7 +111,8 @@ def run_dispatch(db: Client, payload: DispatchRunRequest, manager_id: str) -> Di
                 "route_id": route["id"],
                 "job_id": job["id"],
                 "sequence_order": sequence_order,
-                "status": StopStatus.PENDING.value,
+                # The driver heads to the first stop as soon as the route is dispatched.
+                "status": StopStatus.EN_ROUTE.value if sequence_order == 1 else StopStatus.PENDING.value,
             })
 
         db.table("Route_Stop").insert(stop_rows).execute()
