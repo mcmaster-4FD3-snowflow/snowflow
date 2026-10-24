@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 class StopStatus(str, Enum):
     PENDING = "PENDING"
     EN_ROUTE = "EN_ROUTE"
+    IN_PROGRESS = "IN_PROGRESS"
     CLEARED = "CLEARED"
     SKIPPED = "SKIPPED"
 
@@ -25,10 +26,3 @@ class RouteStop(BaseModel):
 
 class ClearStopRequest(BaseModel):
     photo_url: str | None = None
-
-
-class ClearStopResponse(BaseModel):
-    stop_id: UUID
-    job_id: UUID
-    status: StopStatus
-    completed_at: datetime

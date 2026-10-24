@@ -1,5 +1,5 @@
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
 
@@ -30,6 +30,9 @@ def get_current_user(
             _jwks().get_signing_key_from_jwt(token).key,
             algorithms=["ES256"],
             audience="authenticated",
+            # Tolerates small clock drift between this server and Supabase, which otherwise
+            # rejects freshly issued tokens as "not yet valid (iat)".
+            leeway=30,
         )
         return CurrentUser.model_validate(payload)
     except jwt.ExpiredSignatureError:
@@ -41,3 +44,15 @@ def get_current_user(
         )
     except jwt.InvalidTokenError as exc:
         raise HTTPException(status_code=401, detail=f"Invalid token: {exc}")
+
+
+def get_current_driver(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    if not user.is_driver:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Driver role required.")
+    return user
+
+
+def get_current_manager(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    if not user.is_manager:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Manager role required.")
+    return user

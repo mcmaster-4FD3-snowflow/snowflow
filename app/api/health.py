@@ -19,11 +19,6 @@ class DbTestResponse(BaseModel):
     active_routes: list[Route]
 
 
-@router.get("/jwt")
-def get_driver(user=Depends(get_current_user)):
-    return {"user" : user}
-
-
 @router.get("/")
 def hello_world():
     return {

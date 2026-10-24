@@ -16,3 +16,11 @@ class CurrentUser(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     user_role: UserRole | None = None
+
+    @property
+    def is_driver(self) -> bool:
+        return self.user_role == UserRole.DRIVER
+
+    @property
+    def is_manager(self) -> bool:
+        return self.user_role == UserRole.MANAGER

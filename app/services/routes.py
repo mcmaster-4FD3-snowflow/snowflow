@@ -3,7 +3,12 @@ from uuid import UUID
 from fastapi import HTTPException
 from supabase import Client
 
-from app.schemas.route import ActiveRouteResponse, ActiveRouteStop, RouteStatus
+from app.schemas.route import ActiveRouteResponse, ActiveRouteStop, Route, RouteStatus
+
+
+def get_routes_by_manager_id(db: Client, manager_id: str) -> list[Route]:
+    routes_res = db.table("Route").select("*, Driver!inner(manager_id)").eq("Driver.manager_id", manager_id).execute()
+    return [Route.model_validate(row) for row in routes_res.data]
 
 
 def get_active_route_by_driver_id(db: Client, driver_id: UUID) -> ActiveRouteResponse:
