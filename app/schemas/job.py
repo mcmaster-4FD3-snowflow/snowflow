@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.location import Location
 
@@ -31,3 +31,14 @@ class Job(BaseModel):
 class JobWithLocation(Job):
     location: Location
 
+
+class JobCreate(BaseModel):
+    location_id: UUID
+    triggered_by: JobTrigger = JobTrigger.MANUAL
+    trigger_depth_cm: float | None = Field(default=None, ge=0)
+
+
+class JobImportRequest(BaseModel):
+    """One job or many: send a list of one for a single job."""
+
+    jobs: list[JobCreate] = Field(min_length=1, max_length=500)

@@ -1,6 +1,7 @@
+from fastapi import HTTPException
 from supabase import Client
 
-from app.schemas.job import JobStatus, JobWithLocation
+from app.schemas.job import JobImportRequest, JobStatus, JobWithLocation
 from app.schemas.route import RouteStatus
 
 
@@ -32,3 +33,32 @@ def get_jobs_by_driver_id(db: Client, driver_id: str) -> list[JobWithLocation]:
     )
     return [_to_job_with_location(row) for row in jobs_res.data]
 
+
+def create_jobs(db: Client, payload: JobImportRequest, manager_id: str) -> list[JobWithLocation]:
+    # Every job must be at one of this manager's locations; reject the whole batch otherwise.
+    location_ids = {str(job.location_id) for job in payload.jobs}
+    owned_res = (
+        db.table("Location")
+        .select("id")
+        .in_("id", list(location_ids))
+        .eq("manager_id", manager_id)
+        .execute()
+    )
+    unknown = location_ids - {row["id"] for row in owned_res.data}
+    if unknown:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Locations not found for this manager: {', '.join(sorted(unknown))}",
+        )
+
+    # A single insert is one statement, so the batch goes in all together or not at all.
+    rows = [{**job.model_dump(mode="json"), "status": JobStatus.PENDING.value} for job in payload.jobs]
+    inserted_res = db.table("Job").insert(rows).execute()
+
+    jobs_res = (
+        db.table("Job")
+        .select("*, Location!inner(*)")
+        .in_("id", [row["id"] for row in inserted_res.data])
+        .execute()
+    )
+    return [_to_job_with_location(row) for row in jobs_res.data]

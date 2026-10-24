@@ -1,4 +1,4 @@
-"""Manager endpoints: /manager, /manager/routes, /manager/drivers/*, /manager/jobs/*, /manager/dispatch/run"""
+"""Manager endpoints: /manager, /manager/routes, /manager/drivers/*, /manager/jobs/*, /manager/locations, /manager/customers, /manager/dispatch/run"""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from supabase import Client
@@ -6,14 +6,18 @@ from supabase import Client
 from app.deps import get_db
 from app.jwt_auth import get_current_manager
 from app.schemas.current_user import CurrentUser
+from app.schemas.customer import Customer
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
 from app.schemas.driver import Driver
-from app.schemas.job import JobStatus, JobWithLocation
+from app.schemas.job import JobImportRequest, JobStatus, JobWithLocation
+from app.schemas.location import Location, LocationCreate
 from app.schemas.manager import Manager
 from app.schemas.route import Route
+from app.services.customers import get_customers_by_manager_id
 from app.services.dispatch import run_dispatch
 from app.services.drivers import get_drivers_by_manager_id
-from app.services.jobs import get_jobs_by_manager_id
+from app.services.jobs import create_jobs, get_jobs_by_manager_id
+from app.services.locations import create_location, get_locations_by_manager_id
 from app.services.managers import get_manager_by_id
 from app.services.routes import get_routes_by_manager_id
 
@@ -45,6 +49,14 @@ def get_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depe
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
+@router.post("/jobs", response_model=list[JobWithLocation], status_code=status.HTTP_201_CREATED)
+def import_jobs(
+    payload: JobImportRequest,
+    user: CurrentUser = Depends(get_current_manager),
+    db: Client = Depends(get_db),
+):
+    return create_jobs(db, payload, str(user.sub))
+
 @router.get("/jobs/assigned", response_model=list[JobWithLocation])
 def get_assigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
@@ -63,6 +75,28 @@ def get_unassigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Cl
 def get_completed_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
         return get_jobs_by_manager_id(db, str(user.sub), JobStatus.COMPLETED)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
+
+@router.get("/locations", response_model=list[Location])
+def get_manager_locations(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:
+        return get_locations_by_manager_id(db, str(user.sub))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
+
+@router.post("/locations", response_model=Location, status_code=status.HTTP_201_CREATED)
+def add_location(
+    payload: LocationCreate,
+    user: CurrentUser = Depends(get_current_manager),
+    db: Client = Depends(get_db),
+):
+    return create_location(db, payload, str(user.sub))
+
+@router.get("/customers", response_model=list[Customer])
+def get_manager_customers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:
+        return get_customers_by_manager_id(db, str(user.sub))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
