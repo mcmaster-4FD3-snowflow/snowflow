@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import dispatch, health, routes, stops, driver, manager
+from app.api import driver, health, manager
 from app.config import settings
 
 app = FastAPI(title="SnowFlow")
@@ -14,8 +14,5 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
-app.include_router(routes.router)
-app.include_router(stops.router)
-app.include_router(dispatch.router)
 app.include_router(driver.router)
 app.include_router(manager.router)
