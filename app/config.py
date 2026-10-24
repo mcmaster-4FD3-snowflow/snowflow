@@ -7,7 +7,6 @@ class Settings(BaseSettings):
     SUPABASE_JWT: str
     GOOGLE_MAPS_API_KEY: str
     CORS_ORIGINS: List[str]
-    RESEND_API_KEY: str
 
     model_config = SettingsConfigDict(
         env_file=".env",
