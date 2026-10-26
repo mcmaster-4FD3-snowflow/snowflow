@@ -2,6 +2,8 @@ import logging
 import httpx
 from supabase import Client
 
+from app.services.push import notify_manager
+
 logger = logging.getLogger(__name__)
 
 OPENMETEO_URL = "https://api.open-meteo.com/v1/forecast"
@@ -97,4 +99,21 @@ async def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_ho
     if not jobs_to_insert:
         return []
     insert_res = db.table("Job").insert(jobs_to_insert).execute()
-    return [row["id"] for row in (insert_res.data or [])]
+    inserted = insert_res.data or []
+
+    # 6. Tell each manager how many of their locations got a new job
+    manager_by_location = {loc["id"]: loc.get("manager_id") for loc in locations_to_check}
+    new_jobs_by_manager: dict[str, int] = {}
+    for row in inserted:
+        manager_id = manager_by_location.get(row["location_id"])
+        if manager_id:
+            new_jobs_by_manager[manager_id] = new_jobs_by_manager.get(manager_id, 0) + 1
+    for manager_id, count in new_jobs_by_manager.items():
+        notify_manager(
+            manager_id,
+            "Snow alert",
+            f"{count} new clearing job{'s' if count != 1 else ''} ready for dispatch",
+            {"type": "new_jobs", "count": str(count)},
+        )
+
+    return [row["id"] for row in inserted]

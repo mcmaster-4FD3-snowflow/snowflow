@@ -1,17 +1,19 @@
-"""Driver endpoints: /driver, /driver/route, /driver/jobs, /driver/stops/{stop_id}/start, /driver/stops/{stop_id}/done"""
+"""Driver endpoints: /driver, /driver/route, /driver/jobs, /driver/stops/{stop_id}/start, /driver/stops/{stop_id}/done, /driver/devices"""
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from supabase import Client
 
 from app.deps import get_db
 from app.jwt_auth import get_current_driver
 from app.schemas.current_user import CurrentUser
+from app.schemas.device import DriverDeviceRegister
 from app.schemas.driver import Driver
 from app.schemas.job import JobWithLocation
 from app.schemas.route import ActiveRouteResponse
 from app.schemas.route_stop import ClearStopRequest, RouteStop
+from app.services.devices import register_driver_device, unregister_device
 from app.services.drivers import get_driver_row
 from app.services.jobs import get_jobs_by_driver_id
 from app.services.routes import get_active_route_by_driver_id
@@ -59,3 +61,13 @@ def complete_route_stop(
     db: Client = Depends(get_db),
 ):
     return complete_stop(db, stop_id, user.sub, payload.photo_url if payload else None)
+
+@router.post("/devices", status_code=status.HTTP_204_NO_CONTENT)
+def register_device(payload: DriverDeviceRegister, user: CurrentUser = Depends(get_current_driver)):
+    register_driver_device(str(user.sub), payload)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.delete("/devices/{installation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_device(installation_id: str, user: CurrentUser = Depends(get_current_driver)):
+    unregister_device("driver", str(user.sub), installation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
