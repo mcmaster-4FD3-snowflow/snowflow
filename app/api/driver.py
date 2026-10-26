@@ -6,6 +6,7 @@ from postgrest.exceptions import APIError
 
 from app.deps import get_db
 from app.schemas.driver import Driver
+from app.schemas.job import Job
 from app.schemas.issue import ReportIssueRequest, ReportIssuenResponse
 
 router = APIRouter(tags=["driver"])
@@ -49,16 +50,12 @@ def report_issue(payload: ReportIssueRequest, user: CurrentUser = Depends(get_cu
          raise HTTPException(status_code=500, detail=f"Unexpected error occured: {str(e)}")
 
 
-@router.post("/jobs/completed", response_model=ReportIssuenResponse)
+@router.post("/jobs/completed", response_model=Job)
 def report_issue(user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):
-    response = ReportIssuenResponse()
     try:
-        db.table("v_completed_jobs_by_user") .select("*").eq("driver_id", user.sub).execute()
+        job_res = db.table("v_completed_jobs_by_user") .select("*").eq("driver_id", user.sub).execute()
 
-        response.status = "SUCCESS"
-        response.message = "Issue succesfully reported"
-
-        return ReportIssuenResponse.model_validate(response)
+        return [Job.model_validate(row) for row in job_res.data]
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occured: {str(e)}")
     except Exception as e:
