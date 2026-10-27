@@ -6,7 +6,8 @@ class Settings(BaseSettings):
     SUPABASE_KEY: str
     SUPABASE_JWT: str
     GOOGLE_MAPS_API_KEY: str
-    CORS_ORIGINS: List[str] 
+    CORS_ORIGINS: List[str]
+    STOP_PHOTO_BUCKET: str = "stop-photos"
 
     model_config = SettingsConfigDict(
         env_file=".env",

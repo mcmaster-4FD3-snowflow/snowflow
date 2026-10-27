@@ -23,6 +23,3 @@ class RouteStop(BaseModel):
     arrived_at: datetime | None = None
     completed_at: datetime | None = None
 
-
-class ClearStopRequest(BaseModel):
-    photo_url: str | None = None

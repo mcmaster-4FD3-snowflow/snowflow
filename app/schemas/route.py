@@ -20,6 +20,7 @@ class Route(BaseModel):
     total_duration_sec: int = Field(ge=0)
     start_latitude: float = Field(ge=-90.0, le=90.0)
     start_longitude: float = Field(ge=-180.0, le=180.0)
+    overview_polyline: str | None = None
     dispatched_at: datetime
     completed_at: datetime | None = None
 

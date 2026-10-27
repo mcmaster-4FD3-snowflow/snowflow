@@ -7,6 +7,7 @@ from supabase import Client
 from app.schemas.job import JobStatus
 from app.schemas.route import RouteStatus
 from app.schemas.route_stop import RouteStop, StopStatus
+from app.services.photos import delete_stop_photo, upload_stop_photo
 
 
 def _get_driver_stop(db: Client, stop_id: UUID, driver_id: UUID) -> dict:
@@ -73,17 +74,26 @@ def start_stop(db: Client, stop_id: UUID, driver_id: UUID) -> RouteStop:
     return RouteStop.model_validate(updated)
 
 
-def complete_stop(db: Client, stop_id: UUID, driver_id: UUID, photo_url: str | None) -> RouteStop:
+def complete_stop(db: Client, stop_id: UUID, driver_id: UUID, photo: tuple[bytes, str] | None) -> RouteStop:
+    """Mark the stop CLEARED. photo is (bytes, content type) from read_photo, or None."""
     stop = _get_driver_stop(db, stop_id, driver_id)
     if stop["status"] != StopStatus.IN_PROGRESS.value:
         raise HTTPException(status_code=409, detail=f"Cannot finish a stop that is {stop['status']}; start it first.")
 
     now = datetime.now(timezone.utc).isoformat()
-    updated = _set_stop_status(db, stop["id"], StopStatus.IN_PROGRESS, {
-        "status": StopStatus.CLEARED.value,
-        "completed_at": now,
-        "photo_url": photo_url,
-    })
+    fields = {"status": StopStatus.CLEARED.value, "completed_at": now}
+
+    # Upload only once the stop is known to be finishable, so rejected requests leave no files behind.
+    photo_path = None
+    if photo is not None:
+        photo_path, fields["photo_url"] = upload_stop_photo(db, stop["route_id"], stop["id"], *photo)
+
+    try:
+        updated = _set_stop_status(db, stop["id"], StopStatus.IN_PROGRESS, fields)
+    except Exception:
+        if photo_path:
+            delete_stop_photo(db, photo_path)
+        raise
 
     db.table("Job").update({"status": JobStatus.COMPLETED.value}).eq("id", updated["job_id"]).execute()
 

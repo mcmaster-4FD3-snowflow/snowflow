@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from supabase import Client
 
-from app.schemas.job import JobImportRequest, JobStatus, JobWithLocation
+from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobTrigger, JobWithLocation
 from app.schemas.route import RouteStatus
 
 
@@ -19,6 +19,29 @@ def get_jobs_by_manager_id(db: Client, manager_id: str, status: JobStatus | None
     if status is not None:
         query = query.eq("status", status.value)
     return [_to_job_with_location(row) for row in query.execute().data]
+
+
+def get_assigned_jobs_by_manager_id(db: Client, manager_id: str) -> list[AssignedJob]:
+    # A dispatched job can also have stops on routes cancelled by a re-dispatch; only its stop on an
+    # ACTIVE route says who is doing it now. Jobs without one still come back, with no driver or route.
+    jobs_res = (
+        db.table("Job")
+        .select("*, Location!inner(*), Route_Stop(Route!inner(id, driver_id, status))")
+        .eq("Location.manager_id", manager_id)
+        .eq("status", JobStatus.DISPATCHED.value)
+        .eq("Route_Stop.Route.status", RouteStatus.ACTIVE.value)
+        .execute()
+    )
+    jobs = []
+    for row in jobs_res.data:
+        route = next((stop["Route"] for stop in row.get("Route_Stop") or [] if stop.get("Route")), None)
+        jobs.append(AssignedJob.model_validate({
+            **row,
+            "location": row["Location"],
+            "route_id": route["id"] if route else None,
+            "driver_id": route["driver_id"] if route else None,
+        }))
+    return jobs
 
 
 def get_jobs_by_driver_id(db: Client, driver_id: str) -> list[JobWithLocation]:
@@ -52,7 +75,10 @@ def create_jobs(db: Client, payload: JobImportRequest, manager_id: str) -> list[
         )
 
     # A single insert is one statement, so the batch goes in all together or not at all.
-    rows = [{**job.model_dump(mode="json"), "status": JobStatus.PENDING.value} for job in payload.jobs]
+    rows = [
+        {"location_id": str(job.location_id), "status": JobStatus.PENDING.value, "triggered_by": JobTrigger.MANUAL.value}
+        for job in payload.jobs
+    ]
     inserted_res = db.table("Job").insert(rows).execute()
 
     jobs_res = (

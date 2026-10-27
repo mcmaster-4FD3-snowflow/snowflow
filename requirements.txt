@@ -6,4 +6,5 @@ supabase>=2.4.0
 python-dotenv>=1.0.1
 ortools>=9.9.0
 requests>=2.32.0
+python-multipart>=0.0.9
 polyline>=2.0.0
