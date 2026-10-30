@@ -19,7 +19,15 @@ class RouteStop(BaseModel):
     job_id: UUID
     sequence_order: int = Field(ge=1)
     status: StopStatus = StopStatus.PENDING
-    photo_url: str | None = None
     arrived_at: datetime | None = None
     completed_at: datetime | None = None
+    photo_url: str | None = None
 
+
+class RouteStopWithLocation(RouteStop):
+    # Where the stop is, flattened from its job's location.
+    name: str
+    address: str
+    latitude: float
+    longitude: float
+    priority: int

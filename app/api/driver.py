@@ -1,4 +1,4 @@
-"""Driver endpoints: /driver, /driver/report-issue, /driver/jobs/completed, /driver/route, /driver/jobs, /driver/stops/{stop_id}/start, /driver/stops/{stop_id}/done"""
+"""Driver endpoints: /driver, /driver/report-issue, /driver/jobs/completed, /driver/route, /driver/jobs, /driver/stops/completed, /driver/stops/{stop_id}/start, /driver/stops/{stop_id}/done"""
 
 from uuid import UUID
 
@@ -13,11 +13,11 @@ from app.schemas.driver import Driver
 from app.schemas.issue import ReportIssueRequest, ReportIssuenResponse
 from app.schemas.job import Job, JobWithLocation
 from app.schemas.route import ActiveRouteResponse
-from app.schemas.route_stop import RouteStop
+from app.schemas.route_stop import RouteStop, RouteStopWithLocation
 from app.services.drivers import get_driver_row
 from app.services.jobs import get_jobs_by_driver_id
 from app.services.photos import read_photo
-from app.services.routes import get_active_route_by_driver_id
+from app.services.routes import get_active_route_by_driver_id, get_completed_stops_by_driver_id
 from app.services.stops import complete_stop, start_stop
 
 router = APIRouter(prefix="/driver", tags=["driver"])
@@ -80,6 +80,13 @@ def get_driver_jobs(user: CurrentUser = Depends(get_current_driver), db: Client 
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
+
+@router.get("/stops/completed", response_model=list[RouteStopWithLocation])
+def get_completed_stops(user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):
+    try:
+        return get_completed_stops_by_driver_id(db, user.sub)
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
 
 @router.patch("/stops/{stop_id}/start", response_model=RouteStop)
 def start_route_stop(stop_id: UUID, user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):
