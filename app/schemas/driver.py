@@ -12,3 +12,13 @@ class Driver(BaseModel):
     truck_identifier: str
     is_active: bool = True
     created_at: datetime
+
+class UpdateDriverRequest(BaseModel):
+    phone_number: str
+    truck_identifier: str
+    email: str
+
+class UpdateDriverResponse(BaseModel):
+    driver_id: UUID
+    message: str
+    status: str = "FAILED"

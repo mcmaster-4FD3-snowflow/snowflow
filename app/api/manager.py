@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from supabase import Client
+from uuid import UUID
 
 from app.deps import get_db
 from app.jwt_auth import get_current_manager
@@ -9,14 +10,14 @@ from app.schemas.current_user import CurrentUser
 from postgrest.exceptions import APIError
 from app.schemas.customer import Customer, CustomerCreate
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
-from app.schemas.driver import Driver
+from app.schemas.driver import Driver,UpdateDriverRequest,UpdateDriverResponse
 from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLocation
 from app.schemas.location import Location, LocationCreate
 from app.schemas.manager import Manager
 from app.schemas.route import Route
 from app.services.customers import create_customer, get_customers_by_manager_id
 from app.services.dispatch import run_dispatch
-from app.services.drivers import get_drivers_by_manager_id
+from app.services.drivers import get_drivers_by_manager_id, update_driver, delete_driver
 from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id
 from app.services.locations import create_location, get_locations_by_manager_id
 from app.services.managers import get_manager_by_id
@@ -169,3 +170,33 @@ def run_optimization_and_dispatch(
     db: Client = Depends(get_db),
 ):
     return run_dispatch(db, payload, str(user.sub))
+
+@router.patch("/change-password", response_model=Manager)
+def reset_password(new_password: str, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:
+        db.auth.set_session(access_token=user["access_token"], refresh_token="")
+        db.auth.update_user(attributes={"password": new_password})
+        
+        return get_manager()
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
+
+@router.patch("/update-driver/{id}", response_model=UpdateDriverResponse)
+def update_driver(id: UUID, payload: UpdateDriverRequest, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:        
+        return update_driver(db, str(id), payload)
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
+
+@router.delete("/delete-driver/{id}", response_model=UpdateDriverResponse)
+def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:        
+        return delete_driver(db, str(id))
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
