@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.schemas.route_stop import StopStatus
+from app.schemas.route_stop import RouteStopWithLocation
 
 
 class RouteStatus(str, Enum):
@@ -25,23 +25,10 @@ class Route(BaseModel):
     completed_at: datetime | None = None
 
 
-class ActiveRouteStop(BaseModel):
-    stop_id: UUID
-    job_id: UUID
-    sequence_order: int
-    status: StopStatus
-    name: str
-    address: str
-    latitude: float
-    longitude: float
-    priority: int
-    photo_url: str | None = None
-
-
 class ActiveRouteResponse(BaseModel):
     route_id: UUID
     total_duration_sec: int
     depot_latitude: float
     depot_longitude: float
     overview_polyline: str
-    stops: list[ActiveRouteStop]
+    stops: list[RouteStopWithLocation]
