@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from supabase import Client
 from uuid import UUID
+import traceback
 
 from app.deps import get_db
 from app.jwt_auth import get_current_manager
@@ -17,7 +18,7 @@ from app.schemas.manager import Manager
 from app.schemas.route import Route
 from app.services.customers import create_customer, get_customers_by_manager_id
 from app.services.dispatch import run_dispatch
-from app.services.drivers import get_drivers_by_manager_id, update_driver, delete_driver
+from app.services.drivers import get_drivers_by_manager_id, update_driver_info, delete_driver_from_manager
 from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id
 from app.services.locations import create_location, get_locations_by_manager_id
 from app.services.managers import get_manager_by_id
@@ -184,19 +185,21 @@ def reset_password(new_password: str, user: CurrentUser = Depends(get_current_ma
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
 @router.patch("/update-driver/{id}", response_model=UpdateDriverResponse)
-def update_driver(id: UUID, payload: UpdateDriverRequest, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+def update_driver(id: UUID, payload: UpdateDriverRequest, db: Client = Depends(get_db)):
     try:        
-        return update_driver(db, str(id), payload)
+        return update_driver_info(db, str(id), payload)
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
-@router.delete("/delete-driver/{id}", response_model=UpdateDriverResponse)
+@router.delete("/delete-driver/{id}")#, response_model=UpdateDriverResponse)
 def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
-        return delete_driver(db, str(id))
+        print(f"\n🎯 BASE ROUTE MATCHED CLEANLY! ID string received: {id}\n")
+        return delete_driver_from_manager(db, str(id))
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
+        traceback.print_exc() 
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")

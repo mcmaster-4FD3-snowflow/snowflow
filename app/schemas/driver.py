@@ -14,9 +14,9 @@ class Driver(BaseModel):
     created_at: datetime
 
 class UpdateDriverRequest(BaseModel):
-    phone_number: str
-    truck_identifier: str
-    email: str
+    phone_number: str | None = None
+    truck_identifier: str | None = None
+    email: str | None = None
 
 class UpdateDriverResponse(BaseModel):
     driver_id: UUID
