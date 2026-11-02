@@ -185,7 +185,7 @@ def reset_password(new_password: str, user: CurrentUser = Depends(get_current_ma
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
 @router.patch("/update-driver/{id}", response_model=UpdateDriverResponse)
-def update_driver(id: UUID, payload: UpdateDriverRequest, db: Client = Depends(get_db)):
+def update_driver(id: UUID, payload: UpdateDriverRequest, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
         return update_driver_info(db, str(id), payload)
     except APIError as e:
@@ -193,7 +193,7 @@ def update_driver(id: UUID, payload: UpdateDriverRequest, db: Client = Depends(g
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
-@router.delete("/delete-driver/{id}")#, response_model=UpdateDriverResponse)
+@router.delete("/delete-driver/{id}", response_model=UpdateDriverResponse)
 def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
         print(f"\n🎯 BASE ROUTE MATCHED CLEANLY! ID string received: {id}\n")
