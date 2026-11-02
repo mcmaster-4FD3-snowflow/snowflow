@@ -62,6 +62,7 @@ def get_completed_jobs(user: CurrentUser = Depends(get_current_driver), db: Clie
     try:
         job_res = db.table("v_completed_jobs_by_user").select("*").eq("driver_id", str(user.sub)).execute()
 
+
         return [Job.model_validate(row) for row in job_res.data]
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
@@ -100,3 +101,15 @@ def complete_route_stop(
     db: Client = Depends(get_db),
 ):
     return complete_stop(db, stop_id, user.sub, read_photo(photo) if photo else None)
+
+@router.patch("/change-password", response_model=Driver)
+def reset_password(new_password: str, user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):
+    try:
+        db.auth.set_session(access_token=user["access_token"], refresh_token="")
+        db.auth.update_user(attributes={"password": new_password})
+        
+        return get_driver()
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
