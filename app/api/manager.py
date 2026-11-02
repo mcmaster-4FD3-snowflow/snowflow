@@ -196,7 +196,6 @@ def update_driver(id: UUID, payload: UpdateDriverRequest, user: CurrentUser = De
 @router.delete("/delete-driver/{id}", response_model=UpdateDriverResponse)
 def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
-        print(f"\n🎯 BASE ROUTE MATCHED CLEANLY! ID string received: {id}\n")
         return delete_driver_from_manager(db, str(id))
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
