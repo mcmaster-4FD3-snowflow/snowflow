@@ -32,10 +32,15 @@ class JobWithLocation(Job):
     location: Location
 
 
+class AssignedJob(JobWithLocation):
+    # The route and driver currently responsible for the job; None if it isn't on an active route.
+    route_id: UUID | None = None
+    driver_id: UUID | None = None
+
+
 class JobCreate(BaseModel):
+    # Jobs a manager creates are always MANUAL; SNOWFALL_THRESHOLD jobs come only from the weather monitor.
     location_id: UUID
-    triggered_by: JobTrigger = JobTrigger.MANUAL
-    trigger_depth_cm: float | None = Field(default=None, ge=0)
 
 
 class JobImportRequest(BaseModel):

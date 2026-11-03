@@ -15,7 +15,7 @@ class Customer(BaseModel):
 
 
 class CustomerCreate(BaseModel):
-    company_name: str = Field(min_length=1)
-    contact_name: str | None = None
-    email: str | None = None
-    phone: str = Field(min_length=1)
+    company_name: str = Field(min_length=1, examples=["Westdale Plaza Inc."])
+    contact_name: str | None = Field(default=None, examples=["Maria Chen"])
+    email: str | None = Field(default=None, examples=["maria.chen@westdaleplaza.ca"])
+    phone: str = Field(min_length=1, examples=["905-555-0142"])

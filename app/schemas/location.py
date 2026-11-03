@@ -3,8 +3,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.schemas.customer import CustomerCreate
-
 
 class Location(BaseModel):
     id: UUID
@@ -19,10 +17,9 @@ class Location(BaseModel):
 
 
 class LocationCreate(BaseModel):
-    """Give an existing customer_id or a new customer; leave out latitude/longitude to geocode the address."""
+    """Create the customer first (POST /manager/customers); leave out latitude/longitude to geocode the address."""
 
-    customer_id: UUID | None = None
-    customer: CustomerCreate | None = None
+    customer_id: UUID
     name: str = Field(min_length=1)
     address: str = Field(min_length=1)
     latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
@@ -30,9 +27,7 @@ class LocationCreate(BaseModel):
     priority: int = Field(default=1, ge=1, le=3)
 
     @model_validator(mode="after")
-    def _check_customer_and_coordinates(self) -> "LocationCreate":
-        if (self.customer_id is None) == (self.customer is None):
-            raise ValueError("Give exactly one of customer_id or customer.")
+    def _check_coordinates(self) -> "LocationCreate":
         if (self.latitude is None) != (self.longitude is None):
             raise ValueError("Give both latitude and longitude, or neither to geocode the address.")
         return self

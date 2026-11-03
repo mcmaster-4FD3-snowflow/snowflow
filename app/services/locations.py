@@ -24,24 +24,16 @@ def geocode_address(address: str) -> tuple[float, float]:
     return point["lat"], point["lng"]
 
 def create_location(db: Client, payload: LocationCreate, manager_id: str) -> Location:
-    # Geocode before writing anything, so a bad address doesn't leave a customer behind.
+    # Check the customer before geocoding, so a bad customer_id doesn't cost a Google request.
+    customer_id = str(payload.customer_id)
+    owned_res = db.table("Customer").select("id").eq("id", customer_id).eq("manager_id", manager_id).execute()
+    if not owned_res.data:
+        raise HTTPException(status_code=400, detail=f"Customer not found for this manager: {customer_id}")
+
     if payload.latitude is None:
         latitude, longitude = geocode_address(payload.address)
     else:
         latitude, longitude = payload.latitude, payload.longitude
-
-    if payload.customer is not None:
-        customer_res = (
-            db.table("Customer")
-            .insert({**payload.customer.model_dump(mode="json"), "manager_id": manager_id})
-            .execute()
-        )
-        customer_id = customer_res.data[0]["id"]
-    else:
-        customer_id = str(payload.customer_id)
-        owned_res = db.table("Customer").select("id").eq("id", customer_id).eq("manager_id", manager_id).execute()
-        if not owned_res.data:
-            raise HTTPException(status_code=400, detail=f"Customer not found for this manager: {customer_id}")
 
     location_res = (
         db.table("Location")

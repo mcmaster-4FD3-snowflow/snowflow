@@ -6,7 +6,6 @@ from app.deps import get_db
 from app.schemas.customer import Customer
 from app.schemas.location import Location
 from app.schemas.route import Route, RouteStatus
-from app.jwt_auth import get_current_user
 
 router = APIRouter(tags=["health"])
 
