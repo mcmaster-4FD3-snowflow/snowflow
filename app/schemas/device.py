@@ -1,5 +1,3 @@
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 # A stable id the app generates once per device (e.g. a UUID kept in local storage).
@@ -21,6 +19,5 @@ class ManagerDeviceRegister(BaseModel):
 
 class DriverDeviceRegister(BaseModel):
     installation_id: str = InstallationId
-    platform: Literal["fcmv1", "apns"]
-    # Native FCM/APNs token (Expo: getDevicePushTokenAsync, not getExpoPushTokenAsync).
+    # Native FCM token (Expo: getDevicePushTokenAsync, not getExpoPushTokenAsync).
     push_token: str = Field(min_length=1)

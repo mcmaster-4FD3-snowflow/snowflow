@@ -1,4 +1,4 @@
-"""Azure Notification Hubs push: web push for managers, FCM/APNs for drivers.
+"""Azure Notification Hubs push: web push for managers, FCM for drivers.
 
 Devices are registered as ANH installations tagged "manager:<id>" or "driver:<id>", and
 notifications are sent to a tag. Sending never raises: a failed push is logged and skipped,
@@ -23,7 +23,7 @@ SAS_KEY_NAME = "DefaultFullSharedAccessSignature"
 
 # Notification formats each audience's devices are registered with.
 MANAGER_FORMATS = ["webpush"]
-DRIVER_FORMATS = ["fcmv1", "apple"]
+DRIVER_FORMATS = ["fcmv1"]
 
 
 def is_configured() -> bool:
@@ -44,7 +44,7 @@ def _sas_token(ttl_sec: int = 300) -> str:
 
 
 def register_installation(installation_id: str, platform: str, push_channel: str | dict, tags: list[str]) -> None:
-    """Create or replace an installation. platform: 'browser', 'fcmv1' or 'apns'. Raises on failure."""
+    """Create or replace an installation. platform: 'browser' or 'fcmv1'. Raises on failure."""
     with httpx.Client(timeout=10.0) as client:
         resp = client.put(
             f"{_hub_url()}/installations/{installation_id}?api-version={API_VERSION}",
@@ -72,8 +72,6 @@ def _payload(fmt: str, title: str, body: str, data: dict[str, str]) -> dict:
     if fmt == "fcmv1":
         # FCM data values must be strings.
         return {"message": {"notification": {"title": title, "body": body}, "data": data}}
-    if fmt == "apple":
-        return {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, **data}
     raise ValueError(f"Unknown notification format: {fmt}")
 
 
@@ -92,9 +90,6 @@ def send_to_tag(tag: str, formats: list[str], title: str, body: str, data: dict[
                 "ServiceBusNotification-Format": fmt,
                 "ServiceBusNotification-Tags": tag,
             }
-            if fmt == "apple":
-                headers["apns-push-type"] = "alert"
-                headers["apns-priority"] = "10"
             try:
                 resp = client.post(
                     f"{_hub_url()}/messages/?api-version={API_VERSION}",

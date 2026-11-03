@@ -32,7 +32,7 @@ def register_driver_device(driver_id: str, payload: DriverDeviceRegister) -> Non
     _call_hub(
         push.register_installation,
         _installation_id("driver", driver_id, payload.installation_id),
-        payload.platform,
+        "fcmv1",
         payload.push_token,
         [f"driver:{driver_id}"],
     )
