@@ -11,6 +11,7 @@ class CurrentUser(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     sub: UUID
+    access_token: str = ""
     email: str | None = None
     phone: str | None = None
     first_name: str | None = None

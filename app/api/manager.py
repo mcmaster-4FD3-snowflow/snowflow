@@ -140,7 +140,7 @@ def add_customer(
 @router.get("/drivers", response_model=list[Driver])
 def get_manager_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        return get_drivers_by_manager_id(db, str(user.sub))
+        return get_drivers_by_manager_id(db, str(user.sub), access_token=user.access_token)
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
@@ -149,7 +149,7 @@ def get_manager_drivers(user: CurrentUser = Depends(get_current_manager), db: Cl
 @router.get("/drivers/active", response_model=list[Driver])
 def get_active_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        return get_drivers_by_manager_id(db, str(user.sub), is_active=True)
+        return get_drivers_by_manager_id(db, str(user.sub), is_active=True, access_token=user.access_token)
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
@@ -158,7 +158,7 @@ def get_active_drivers(user: CurrentUser = Depends(get_current_manager), db: Cli
 @router.get("/drivers/inactive", response_model=list[Driver])
 def get_inactive_drivers(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:
-        return get_drivers_by_manager_id(db, str(user.sub), is_active=False)
+        return get_drivers_by_manager_id(db, str(user.sub), is_active=False, access_token=user.access_token)
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
