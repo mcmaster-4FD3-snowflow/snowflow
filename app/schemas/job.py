@@ -47,3 +47,6 @@ class JobImportRequest(BaseModel):
     """One job or many: send a list of one for a single job."""
 
     jobs: list[JobCreate] = Field(min_length=1, max_length=500)
+
+class JobUpdate(BaseModel):
+    customer_phone: str = Field(min_length=1, examples=["905-555-0142"])
