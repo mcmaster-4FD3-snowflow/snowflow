@@ -9,7 +9,7 @@ raw_db_seed = {
     # 2. Existing Route with a 3-stop sequence
     "Route": [
         {
-            "id": "0ba894d2-23a5-49fe-9eef-66fbb7812b3c",
+            "id": "218d5f16-0f99-4b58-bb9c-a34d24f45727",
             "driver_id": "824d2bac-348e-462a-9e72-268a13301046",
             "status": "ACTIVE",
             "total_duration_sec": 1800,
@@ -71,7 +71,7 @@ raw_db_seed = {
         # Existing job 2 (In Progress - acts as the starting coordinate for driver_1)
         {
             "id": "486bac20-2a06-4a96-a5a8-ffe0806ef70b",
-            "status": "IN_PROGRESS",
+            "status": "DISPATCHED",
             "Location": {
                 "latitude": 45.02,
                 "longitude": -75.02,
@@ -83,7 +83,7 @@ raw_db_seed = {
         # Existing job 3 (Pending stop on active route)
         {
             "id": "e2085de1-0027-491f-b760-d9b34ef2b4ca",
-            "status": "PENDING",
+            "status": "DISPATCHED",
             "Location": {
                 "latitude": 45.03,
                 "longitude": -75.03,
@@ -95,7 +95,7 @@ raw_db_seed = {
         # New PENDING jobs to be planned by the solver
         {
             "id": "ae9f4e41-2930-429c-b903-aa171474ff95",
-            "status": "DISPATCHED",
+            "status": "PENDING",
             "Location": {
                 "latitude": 45.20,
                 "longitude": -75.20,
@@ -119,9 +119,9 @@ raw_db_seed = {
     
     # 4. Route_Stop raw table records
     "Route_Stop": [
-        {"id": "rs_1", "route_id": "route_1", "job_id": "job_e1", "sequence_order": 1, "status": "COMPLETED"},
-        {"id": "rs_2", "route_id": "route_1", "job_id": "job_e2", "sequence_order": 2, "status": "IN_PROGRESS"},
-        {"id": "rs_3", "route_id": "route_1", "job_id": "job_e3", "sequence_order": 3, "status": "PENDING"},
+        {"id": "04a521da-2136-466e-ae2e-28fabadd65cc", "route_id": "218d5f16-0f99-4b58-bb9c-a34d24f45727", "job_id": "01f1e484-e698-49c7-b5d1-b03aa3142c9b", "sequence_order": 1, "status": "COMPLETED"},
+        {"id": "dfb245df-f10d-470c-bc8b-23b6ee13a6fc", "route_id": "218d5f16-0f99-4b58-bb9c-a34d24f45727", "job_id": "486bac20-2a06-4a96-a5a8-ffe0806ef70b", "sequence_order": 2, "status": "IN_PROGRESS"},
+        {"id": "c687f9bf-e887-4d82-b86d-f8cf5033459c", "route_id": "218d5f16-0f99-4b58-bb9c-a34d24f45727", "job_id": "e2085de1-0027-491f-b760-d9b34ef2b4ca", "sequence_order": 3, "status": "PENDING"},
     ],
 }
 
@@ -132,8 +132,9 @@ def create_mock_query_builder(table_name):
     builder.eq.return_value = builder
     builder.filter.return_value = builder
     builder.order.return_value = builder
-    builder.in_.return_value = builder  # <-- Add this so .in_() works!
-    
+    builder.in_.return_value = builder 
+    builder.insert.return_value = builder
+    builder.update.return_value = builder
     # Finally, .execute().data returns your raw seed slice
     builder.execute.return_value.data = raw_db_seed.get(table_name, [])
     return builder
