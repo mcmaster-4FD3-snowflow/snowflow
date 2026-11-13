@@ -20,6 +20,7 @@ JOB_ROUTE_1_TODO   = "e2085de1-0027-491f-b760-d9b34ef2b4ca"  # unstarted on ROUT
 JOB_ROUTE_1_TODO_2 = "e2085de1-1321-465k-m132-d9b34ef2b4ca"  # also unstarted on ROUTE_1
 JOB_ROUTE_4        = "ae9f4e41-2930-429c-b903-aa171474ff95"  # unstarted on ROUTE_4
 JOB_NEW            = "8cbb7fe8-12d4-4287-9530-96914f2d8bed"  # new emergency job
+JOB_STRANDED       = "3b1d6c2e-8f4a-4e7b-9c5d-2a6e8f0b1c3d"  # DISPATCHED, but its route was cancelled
 
 raw_db_seed = {
     # 1. Active drivers under the manager
@@ -170,6 +171,19 @@ raw_db_seed = {
                 "manager_id": MANAGER_ID,
             },
             "Route_Stop": [],
+        },
+        # Stranded: still DISPATCHED, but the only route it was on got cancelled
+        # (e.g. its driver was deleted). It still needs doing, so dispatch must plan it again.
+        {
+            "id": JOB_STRANDED,
+            "status": "DISPATCHED",
+            "Location": {
+                "latitude": 45.05,
+                "longitude": -75.05,
+                "priority": 1,
+                "manager_id": MANAGER_ID,
+            },
+            "Route_Stop": [{"Route": {"status": "CANCELLED"}}],
         },
     ],
     
