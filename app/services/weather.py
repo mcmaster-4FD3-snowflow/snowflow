@@ -46,7 +46,7 @@ def get_snowfall_for_locations(locations: list[dict], past_hours: int = 6, forec
     return accumulated
 
 
-async def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: int = 3) -> list[str]:
+def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_hours: int = 3) -> list[str]:
     """
     Uses your existing Supabase Client to evaluate snowfall and insert pending jobs.
     """
@@ -82,7 +82,6 @@ async def evaluate_weather_triggers(db: Client, past_hours: int = 6, forecast_ho
     for loc, snow_cm in zip(locations_to_check, snow_levels):
         # Fallback to default if threshold_cm is not yet added to the table
         threshold_cm = float(loc.get("threshold_cm") or DEFAULT_FALLBACK_THRESHOLD_CM)
-        snow_cm = 4
         if snow_cm >= threshold_cm:
             logger.info(
                 f"Snow threshold triggered for {loc.get('name')} ({loc['id']}): "

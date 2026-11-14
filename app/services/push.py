@@ -22,7 +22,7 @@ API_VERSION = "2020-06"
 SAS_KEY_NAME = "DefaultFullSharedAccessSignature"
 
 # Notification formats each audience's devices are registered with.
-MANAGER_FORMATS = ["webpush"]
+MANAGER_FORMATS = ["browser"]
 DRIVER_FORMATS = ["fcmv1"]
 
 
@@ -66,7 +66,7 @@ def delete_installation(installation_id: str) -> None:
 
 
 def _payload(fmt: str, title: str, body: str, data: dict[str, str]) -> dict:
-    if fmt == "webpush":
+    if fmt == "browser":
         # Read by the dashboard's service worker via event.data.json().
         return {"title": title, "body": body, "data": data}
     if fmt == "fcmv1":
