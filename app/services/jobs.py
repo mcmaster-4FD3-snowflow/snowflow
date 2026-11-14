@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from supabase import Client
 
-from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobTrigger, JobWithLocation
+from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobTrigger, JobWithLocation, JobUpdate
 from app.schemas.route import RouteStatus
 
 
@@ -88,3 +88,27 @@ def create_jobs(db: Client, payload: JobImportRequest, manager_id: str) -> list[
         .execute()
     )
     return [_to_job_with_location(row) for row in jobs_res.data]
+
+def update_job_info(db: Client, payload: JobUpdate, id: str):
+    location_res = (
+          db.table("Location")
+                  .select("*, Job!inner(id), Customer!inner(id)")
+                  .eq("Job.id", id)
+                  .execute()
+        )
+
+    customer_id = location_res.data[0].get("Customer").get("id")          
+      
+    if payload.customer_phone is not None:
+        jobs_update_res = (
+            db.table("Customer")
+            .update({"phone_number":payload.customer_phone})
+            .eq("id", customer_id)
+            .execute()
+        ) 
+
+        return "Update Successful"
+
+    return "Nothing updated"
+
+    

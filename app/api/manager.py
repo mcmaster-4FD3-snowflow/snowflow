@@ -13,7 +13,7 @@ from app.schemas.customer import Customer, CustomerCreate
 from app.schemas.device import ManagerDeviceRegister
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
 from app.schemas.driver import Driver,UpdateDriverRequest,UpdateDriverResponse
-from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLocation
+from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLocation, JobUpdate
 from app.schemas.location import Location, LocationCreate
 from app.schemas.manager import Manager
 from app.schemas.route import Route
@@ -21,7 +21,7 @@ from app.services.customers import create_customer, get_customers_by_manager_id
 from app.services.devices import register_manager_device, unregister_device
 from app.services.dispatch import run_dispatch
 from app.services.drivers import get_drivers_by_manager_id, update_driver_info, delete_driver_from_manager
-from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id
+from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id, update_job_info
 from app.services.locations import create_location, get_locations_by_manager_id
 from app.services.managers import get_manager_by_id
 from app.services.push import notify_driver
@@ -72,6 +72,15 @@ def import_jobs(
     db: Client = Depends(get_db),
 ):
     return create_jobs(db, payload, str(user.sub))
+
+@router.patch("/jobs/{id}", response_model=list[JobWithLocation], status_code=status.HTTP_201_CREATED)
+def update_job(
+    id: UUID,
+    payload: JobUpdate,
+    user: CurrentUser = Depends(get_current_manager),
+    db: Client = Depends(get_db),
+):
+    return update_job_info(db, payload, id)
 
 @router.get("/jobs/assigned", response_model=list[AssignedJob])
 def get_assigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
