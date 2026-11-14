@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     GOOGLE_MAPS_API_KEY: str
     CORS_ORIGINS: List[str]
     STOP_PHOTO_BUCKET: str = "stop-photos"
+    # Azure Notification Hubs; push is skipped while these are unset.
+    NOTIFICATION_HUB_NAMESPACE: str | None = None
+    NOTIFICATION_HUB_NAME: str | None = None
+    NOTIFICATION_HUB_KEY: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

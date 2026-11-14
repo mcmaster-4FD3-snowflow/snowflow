@@ -59,6 +59,7 @@ def delete_driver_from_manager(db: Client, driver_id: str):
             db.table("Route")
             .update({"status" : RouteStatus.CANCELLED})
             .eq("driver_id", driver_id)
+            .eq("status", RouteStatus.ACTIVE.value)  # completed routes are history; leave them as they are
             .execute()
     )    
 

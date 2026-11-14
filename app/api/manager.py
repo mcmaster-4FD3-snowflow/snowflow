@@ -1,6 +1,6 @@
-"""Manager endpoints: /manager, /manager/routes, /manager/drivers/*, /manager/jobs/*, /manager/locations, /manager/customers, /manager/dispatch/run"""
+"""Manager endpoints: /manager, /manager/routes, /manager/drivers/*, /manager/jobs/*, /manager/locations, /manager/customers, /manager/devices, /manager/dispatch/run"""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from supabase import Client
 from uuid import UUID
 import traceback
@@ -10,18 +10,21 @@ from app.jwt_auth import get_current_manager
 from app.schemas.current_user import CurrentUser
 from postgrest.exceptions import APIError
 from app.schemas.customer import Customer, CustomerCreate
+from app.schemas.device import ManagerDeviceRegister
 from app.schemas.dispatch import DispatchRunRequest, DispatchRunResponse
 from app.schemas.driver import Driver,UpdateDriverRequest,UpdateDriverResponse
-from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLocation
+from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLocation, JobUpdate
 from app.schemas.location import Location, LocationCreate
 from app.schemas.manager import Manager
 from app.schemas.route import Route
 from app.services.customers import create_customer, get_customers_by_manager_id
+from app.services.devices import register_manager_device, unregister_device
 from app.services.dispatch import run_dispatch
 from app.services.drivers import get_drivers_by_manager_id, update_driver_info, delete_driver_from_manager
-from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id
+from app.services.jobs import create_jobs, get_assigned_jobs_by_manager_id, get_jobs_by_manager_id, update_job_info
 from app.services.locations import create_location, get_locations_by_manager_id
 from app.services.managers import get_manager_by_id
+from app.services.push import notify_driver
 from app.services.routes import get_routes_by_manager_id
 
 router = APIRouter(prefix="/manager", tags=["manager"])
@@ -69,6 +72,15 @@ def import_jobs(
     db: Client = Depends(get_db),
 ):
     return create_jobs(db, payload, str(user.sub))
+
+@router.patch("/jobs/{id}", response_model=list[JobWithLocation], status_code=status.HTTP_201_CREATED)
+def update_job(
+    id: UUID,
+    payload: JobUpdate,
+    user: CurrentUser = Depends(get_current_manager),
+    db: Client = Depends(get_db),
+):
+    return update_job_info(db, payload, id)
 
 @router.get("/jobs/assigned", response_model=list[AssignedJob])
 def get_assigned_jobs(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
@@ -167,10 +179,31 @@ def get_inactive_drivers(user: CurrentUser = Depends(get_current_manager), db: C
 @router.post("/dispatch/run", response_model=DispatchRunResponse, status_code=status.HTTP_201_CREATED)
 def run_optimization_and_dispatch(
     payload: DispatchRunRequest,
+    background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(get_current_manager),
     db: Client = Depends(get_db),
 ):
-    return run_dispatch(db, payload, str(user.sub))
+    result = run_dispatch(db, payload, str(user.sub))
+    # Push after the response is sent, so drivers' devices don't slow down dispatch.
+    for route in result.routes:
+        background_tasks.add_task(
+            notify_driver,
+            str(route.driver_id),
+            "Route updated",
+            f"Your route now has {route.stop_count} stop{'s' if route.stop_count != 1 else ''} to go",
+            {"type": "route_updated", "route_id": str(route.route_id)},
+        )
+    return result
+
+@router.post("/devices", status_code=status.HTTP_204_NO_CONTENT)
+def register_device(payload: ManagerDeviceRegister, user: CurrentUser = Depends(get_current_manager)):
+    register_manager_device(str(user.sub), payload)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.delete("/devices/{installation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_device(installation_id: str, user: CurrentUser = Depends(get_current_manager)):
+    unregister_device("manager", str(user.sub), installation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.patch("/change-password", response_model=Manager)
 def reset_password(new_password: str, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
