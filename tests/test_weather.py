@@ -4,6 +4,9 @@ import httpx
 import pytest
 
 from app.services import weather
+from tests.conftest import MANAGER_ID, location_row
+
+M1 = str(MANAGER_ID)
 
 
 class FakeQuery:
@@ -43,8 +46,9 @@ class FakeDB:
         return FakeQuery(self, name)
 
 
-def location(loc_id, threshold_cm=None, manager_id="m1", lat=43.26, lon=-79.92):
-    return {"id": loc_id, "name": loc_id, "manager_id": manager_id, "latitude": lat, "longitude": lon, "threshold_cm": threshold_cm}
+def location(loc_id, **overrides):
+    """conftest's location_row with a short readable id; threshold_cm is left out unless given, like a row without one."""
+    return location_row(id=loc_id, name=loc_id, **overrides)
 
 
 @pytest.fixture
@@ -90,7 +94,7 @@ def test_creates_job_when_snowfall_reaches_threshold(open_meteo, pushes):
 
     assert weather.evaluate_weather_triggers(db) == ["job-0"]
     assert db.inserted == [{"location_id": "a", "status": "PENDING", "triggered_by": "SNOWFALL_THRESHOLD", "trigger_depth_cm": 3.0}]
-    assert pushes == [("m1", "Snow alert", "1 new clearing job ready for dispatch", {"type": "new_jobs", "count": "1"})]
+    assert pushes == [(M1, "Snow alert", "1 new clearing job ready for dispatch", {"type": "new_jobs", "count": "1"})]
 
 
 def test_no_job_below_threshold(open_meteo, pushes):
@@ -112,7 +116,7 @@ def test_default_threshold_is_5cm(open_meteo, pushes):
 
 
 def test_skips_locations_with_open_jobs(open_meteo, pushes):
-    db = FakeDB([location("busy"), location("free", lat=44.0, lon=-80.0)], open_jobs=["busy"])
+    db = FakeDB([location("busy"), location("free", latitude=44.0, longitude=-80.0)], open_jobs=["busy"])
     open_meteo.snowfall = [[10.0]]
 
     weather.evaluate_weather_triggers(db)
@@ -137,14 +141,14 @@ def test_open_meteo_failure_creates_no_jobs(open_meteo, pushes):
 
 
 def test_one_push_per_manager_with_job_count(open_meteo, pushes):
-    db = FakeDB([location("a", manager_id="m1"), location("b", manager_id="m1"), location("c", manager_id="m2"), location("d", manager_id=None)])
+    db = FakeDB([location("a", manager_id=M1), location("b", manager_id=M1), location("c", manager_id="m2"), location("d", manager_id=None)])
     open_meteo.snowfall = [[6.0], [7.0], [8.0], [9.0]]
 
     weather.evaluate_weather_triggers(db)
 
     assert len(db.inserted) == 4
     assert sorted((m, body) for m, _, body, _ in pushes) == [
-        ("m1", "2 new clearing jobs ready for dispatch"),
+        (M1, "2 new clearing jobs ready for dispatch"),
         ("m2", "1 new clearing job ready for dispatch"),
     ]
 
@@ -155,5 +159,5 @@ def test_get_snowfall_sums_hourly_series_per_location(open_meteo):
 
     assert result == [0.6, 0, 2.0]
     params = open_meteo.calls[0]
-    assert params["latitude"] == "43.26,43.26,43.26"
+    assert params["latitude"] == "43.2609,43.2609,43.2609"
     assert (params["hourly"], params["past_hours"], params["forecast_hours"]) == ("snowfall", 6, 3)

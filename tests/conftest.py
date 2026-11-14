@@ -22,6 +22,7 @@ from uuid import UUID, uuid4  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app import main  # noqa: E402
 from app.deps import get_db  # noqa: E402
 from app.jwt_auth import get_current_user  # noqa: E402
 from app.main import app  # noqa: E402
@@ -54,6 +55,14 @@ def fake_table(data=None, error: Exception | None = None) -> MagicMock:
     else:
         table.execute.return_value = MagicMock(data=data if data is not None else [])
     return table
+
+
+@pytest.fixture(autouse=True)
+def no_weather_scheduler(monkeypatch):
+    """`with TestClient(app)` runs the lifespan; keep it from starting the weather job against the real client."""
+    monkeypatch.setattr(main.scheduler, "add_job", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.scheduler, "start", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.scheduler, "shutdown", lambda *args, **kwargs: None)
 
 
 @pytest.fixture
