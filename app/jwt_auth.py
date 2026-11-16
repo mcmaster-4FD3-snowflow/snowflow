@@ -34,7 +34,7 @@ def get_current_user(
             # rejects freshly issued tokens as "not yet valid (iat)".
             leeway=30,
         )
-        return CurrentUser.model_validate(payload)
+        return CurrentUser.model_validate({**payload, "access_token": token})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidAudienceError:
