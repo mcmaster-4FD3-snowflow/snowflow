@@ -1,5 +1,6 @@
 from supabase import Client
 
+from app.database import user_scoped_client
 from app.schemas.driver import Driver,UpdateDriverRequest,UpdateDriverResponse
 from app.schemas.route import RouteStatus
 from app.schemas.route_stop import StopStatus
@@ -9,11 +10,40 @@ def get_driver_row(db: Client, driver_id: str) -> dict | None:
     return driver_res.data[0] if driver_res.data else None
 
 
-def get_drivers_by_manager_id(db: Client, manager_id: str, is_active: bool | None = None) -> list[Driver]:
+def get_drivers_by_manager_id(
+    db: Client,
+    manager_id: str,
+    is_active: bool | None = None,
+    access_token: str | None = None,
+) -> list[Driver]:
     query = db.table("Driver").select("*, Manager!inner(id)").eq("Manager.id", manager_id)
     if is_active is not None:
         query = query.eq("is_active", is_active)
-    return [Driver.model_validate(row) for row in query.execute().data]
+    rows = query.execute().data
+    profiles = _driver_profiles([row["id"] for row in rows], access_token)
+    return [
+        Driver.model_validate({
+            **row,
+            "first_name": profiles.get(row["id"], {}).get("first_name"),
+            "last_name": profiles.get(row["id"], {}).get("last_name"),
+            "email": profiles.get(row["id"], {}).get("email"),
+        })
+        for row in rows
+    ]
+
+
+def _driver_profiles(driver_ids: list[str], access_token: str | None) -> dict[str, dict]:
+    if not driver_ids or not access_token:
+        return {}
+    profiles = (
+        user_scoped_client(access_token)
+        .table("Profile")
+        .select("id, first_name, last_name, email")
+        .in_("id", driver_ids)
+        .execute()
+        .data
+    )
+    return {profile["id"]: profile for profile in profiles}
 
 def update_driver_info(db: Client, driver_id: str, payload: UpdateDriverRequest):
     update_data = {}

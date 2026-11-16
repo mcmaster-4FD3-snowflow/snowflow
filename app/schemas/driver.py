@@ -9,6 +9,7 @@ class Driver(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     phone_number: str
+    email: str | None = None
     truck_identifier: str
     is_active: bool = True
     created_at: datetime
