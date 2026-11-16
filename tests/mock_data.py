@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock
 from uuid import uuid4
+from datetime import datetime, timezone
 
 # Names for every ID in the seed, so tests can refer to them by name
 MANAGER_ID         = "64e7a5c7-3ac0-4266-9fce-4cf3ae9cacc0"
@@ -21,8 +22,13 @@ JOB_ROUTE_1_TODO_2 = "e2085de1-1321-465k-m132-d9b34ef2b4ca"  # also unstarted on
 JOB_ROUTE_4        = "ae9f4e41-2930-429c-b903-aa171474ff95"  # unstarted on ROUTE_4
 JOB_NEW            = "8cbb7fe8-12d4-4287-9530-96914f2d8bed"  # new emergency job
 JOB_STRANDED       = "3b1d6c2e-8f4a-4e7b-9c5d-2a6e8f0b1c3d"  # DISPATCHED, but its route was cancelled
+CUSTOMER_1         = "08cc1d7e-e725-4913-abd7-74267483ae12"
 
 raw_db_seed = {
+    # Customer under manager
+    "Customer": [
+         {"id": CUSTOMER_1, "company_name": "test company","contact_name": "John Smith", "email" : "test@tester.com", "phone": "888-888-8888", "created_at": datetime.now(timezone.utc).isoformat(), "manager_id": MANAGER_ID},
+    ],
     # 1. Active drivers under the manager
     "Driver": [
         {"id": DRIVER_1, "is_active": True, "manager_id": MANAGER_ID},

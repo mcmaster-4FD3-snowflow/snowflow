@@ -11,7 +11,8 @@ from app.jwt_auth import get_current_driver
 from app.schemas.current_user import CurrentUser
 from app.schemas.device import DriverDeviceRegister
 from app.schemas.driver import Driver
-from app.schemas.issue import ReportIssueRequest, ReportIssuenResponse
+from app.schemas.issue import ReportIssueRequest, ReportIssueResponse
+from app.services.issues import report_issue_for_job
 from app.schemas.job import Job, JobWithLocation
 from app.schemas.route import ActiveRouteResponse
 from app.schemas.route_stop import RouteStop, RouteStopWithLocation
@@ -43,21 +44,16 @@ def get_driver(user: CurrentUser = Depends(get_current_driver), db: Client = Dep
         "last_name": user.last_name,
     })
 
-@router.post("/report-issue", response_model=ReportIssuenResponse)
+@router.post("/report-issue", response_model=ReportIssueResponse)
 def report_issue(payload: ReportIssueRequest, user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):
     try:
-        db.table("Issue").insert({
-            "creator_id": str(user.sub),
-            "job_id": str(payload.job_id),
-            "reason": payload.reason,
-            "additional_details": payload.additional_details,
-        }).execute()
+        report_issue_for_job(db, str(user.sub), payload)
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
-    return ReportIssuenResponse(status="SUCCESS", message="Issue successfully reported")
+    return ReportIssueResponse(status="SUCCESS", message="Issue successfully reported")
 
 @router.get("/jobs/completed", response_model=list[Job])
 def get_completed_jobs(user: CurrentUser = Depends(get_current_driver), db: Client = Depends(get_db)):

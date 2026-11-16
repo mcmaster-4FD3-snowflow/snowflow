@@ -20,6 +20,6 @@ class Issue(BaseModel):
     additional_details: str | None = None
 
 
-class ReportIssuenResponse(BaseModel):
+class ReportIssueResponse(BaseModel):
     status: str = "FAILED"
     message: str

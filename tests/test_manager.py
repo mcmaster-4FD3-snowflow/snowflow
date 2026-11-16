@@ -22,6 +22,7 @@ from tests.conftest import (
     location_row,
     manager_row,
     route_row,
+    issue_row,
 )
 
 API = "app.api.manager"
@@ -364,3 +365,28 @@ class TestChangePassword:
         res = manager_client.patch("/manager/change-password", params={"new_password": "n3w-Secret!"})
         assert res.status_code == 200
         db.auth.update_user.assert_called_once_with(attributes={"password": "n3w-Secret!"})
+
+
+# ---- GET /manager/issues ----------------------------------------------------------------------------
+
+class TestGetIssues:
+    def test_returns_issues(self, manager_client, monkeypatch):
+        fake = MagicMock(return_value=issue_row())
+        monkeypatch.setattr(f"{API}.get_issues_by_manager_id", fake)
+
+        res = manager_client.get("/manager/issues")
+
+        assert res.status_code == 200
+        body = res.json()
+        assert body["reason"] == "reporting"
+        assert body["status"]== "OPEN"
+        assert body["additional_details"] == "issue"
+        assert fake.call_args.args[1] == str(MANAGER_ID)
+
+    def test_database_error(self, manager_client, monkeypatch):
+        monkeypatch.setattr(f"{API}.get_issues_by_manager_id", raiser(api_error()))
+        assert manager_client.get("/manager/issues").status_code == 400
+
+    def test_unexpected_error(self, manager_client, monkeypatch):
+        monkeypatch.setattr(f"{API}.get_issues_by_manager_id", raiser(RuntimeError("x")))
+        assert manager_client.get("/manager/issues").status_code == 500

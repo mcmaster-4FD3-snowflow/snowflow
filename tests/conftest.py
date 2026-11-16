@@ -219,3 +219,15 @@ def route_stop_with_location_row(**overrides) -> dict:
         "priority": 2,
         **overrides,
     }
+
+def issue_row(**overrides) -> dict:
+    return {
+        "id": str(uuid4()),
+        "reason":"reporting",
+        "status":"OPEN",
+        "creator_id":str(uuid4()),
+        "additional_details":"issue",
+        "job_id":str(uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        ** overrides,
+    }

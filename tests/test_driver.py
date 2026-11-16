@@ -9,6 +9,7 @@ from postgrest.exceptions import APIError
 
 from app.schemas.route import ActiveRouteResponse
 from app.schemas.route_stop import RouteStop
+from app.schemas.issue import Issue
 from tests.conftest import (
     DRIVER_ID,
     driver_row,
@@ -17,6 +18,7 @@ from tests.conftest import (
     job_with_location_row,
     route_stop_row,
     route_stop_with_location_row,
+    issue_row,
 )
 
 API = "app.api.driver"
@@ -78,22 +80,16 @@ class TestReportIssue:
     def payload(self, **overrides):
         return {"job_id": str(uuid4()), "reason": "Blocked driveway", "additional_details": "Car parked", **overrides}
 
-    def test_inserts_issue_for_current_driver(self, driver_client, db):
-        table = fake_table([{}])
-        db.table.return_value = table
-        payload = self.payload()
+    def test_inserts_issue_for_current_driver(self, driver_client, db, monkeypatch):
+        fake = MagicMock(return_value=None)
 
-        res = driver_client.post("/driver/report-issue", json=payload)
+        monkeypatch.setattr(f"{API}.report_issue_for_job", fake)
+        res = driver_client.post("/driver/report-issue", json=self.payload())
 
         assert res.status_code == 200
-        assert res.json() == {"status": "SUCCESS", "message": "Issue successfully reported"}
-        db.table.assert_called_once_with("Issue")
-        table.insert.assert_called_once_with({
-            "creator_id": str(DRIVER_ID),
-            "job_id": payload["job_id"],
-            "reason": "Blocked driveway",
-            "additional_details": "Car parked",
-        })
+        assert res.json()["status"] == "SUCCESS"
+        assert res.json()["message"] == "Issue successfully reported"
+        assert fake.call_args.args[1] == str(DRIVER_ID)
 
     @pytest.mark.parametrize("missing", ["job_id", "reason", "additional_details"])
     def test_missing_field_is_422(self, driver_client, db, missing):
@@ -107,8 +103,9 @@ class TestReportIssue:
         res = driver_client.post("/driver/report-issue", json=self.payload(job_id="not-a-uuid"))
         assert res.status_code == 422
 
-    def test_database_error(self, driver_client, db):
-        db.table.return_value = fake_table(error=api_error("fk violation"))
+    def test_database_error(self, driver_client, db, monkeypatch):
+        fake = MagicMock(side_effect=api_error("fk violation"))
+        monkeypatch.setattr(f"{API}.report_issue_for_job", fake)       
         res = driver_client.post("/driver/report-issue", json=self.payload())
         assert res.status_code == 400
 

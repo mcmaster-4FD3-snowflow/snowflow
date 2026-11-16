@@ -17,6 +17,8 @@ from app.schemas.job import AssignedJob, JobImportRequest, JobStatus, JobWithLoc
 from app.schemas.location import Location, LocationCreate
 from app.schemas.manager import Manager
 from app.schemas.route import Route
+from app.schemas.issue import Issue
+from app.services.issues import get_issues_by_manager_id
 from app.services.customers import create_customer, get_customers_by_manager_id
 from app.services.devices import register_manager_device, unregister_device
 from app.services.dispatch import run_dispatch
@@ -230,6 +232,16 @@ def update_driver(id: UUID, payload: UpdateDriverRequest, user: CurrentUser = De
 def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
         return delete_driver_from_manager(db, str(id))
+    except APIError as e:
+        raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
+    except Exception as e:
+        traceback.print_exc() 
+        raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
+
+@router.get("/issues", response_model=Issue)
+def get_issues(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
+    try:        
+        return get_issues_by_manager_id(db, str(user.sub))
     except APIError as e:
         raise HTTPException(status_code=400, detail=f"Database error occurred: {str(e)}")
     except Exception as e:
