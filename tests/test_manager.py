@@ -371,16 +371,16 @@ class TestChangePassword:
 
 class TestGetIssues:
     def test_returns_issues(self, manager_client, monkeypatch):
-        fake = MagicMock(return_value=issue_row())
+        fake = MagicMock(return_value=[issue_row()])
         monkeypatch.setattr(f"{API}.get_issues_by_manager_id", fake)
 
         res = manager_client.get("/manager/issues")
 
         assert res.status_code == 200
         body = res.json()
-        assert body["reason"] == "reporting"
-        assert body["status"]== "OPEN"
-        assert body["additional_details"] == "issue"
+        assert body[0]["reason"] == "reporting"
+        assert body[0]["status"] == "OPEN"
+        assert body[0]["additional_details"] == "issue"
         assert fake.call_args.args[1] == str(MANAGER_ID)
 
     def test_database_error(self, manager_client, monkeypatch):
