@@ -238,7 +238,7 @@ def delete_driver(id: UUID, user: CurrentUser = Depends(get_current_manager), db
         traceback.print_exc() 
         raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {str(e)}")
 
-@router.get("/issues", response_model=Issue)
+@router.get("/issues", response_model=list[Issue])
 def get_issues(user: CurrentUser = Depends(get_current_manager), db: Client = Depends(get_db)):
     try:        
         return get_issues_by_manager_id(db, str(user.sub))
