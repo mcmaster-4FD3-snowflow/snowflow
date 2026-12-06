@@ -1,10 +1,10 @@
 from supabase import Client
 
-from app.schemas.issue import Issue, ReportIssueResponse, ReportIssueRequest
+from app.schemas.issue import Issue, ReportIssueRequest
 
 def report_issue_for_job(db: Client, user_id: str, payload: ReportIssueRequest):
     db.table("Issue").insert({
-                "creator_id": str(user_id.sub),
+                "creator_id": str(user_id),
                 "job_id": str(payload.job_id),
                 "reason": payload.reason,
                 "additional_details": payload.additional_details,

@@ -80,16 +80,23 @@ class TestReportIssue:
     def payload(self, **overrides):
         return {"job_id": str(uuid4()), "reason": "Blocked driveway", "additional_details": "Car parked", **overrides}
 
-    def test_inserts_issue_for_current_driver(self, driver_client, db, monkeypatch):
-        fake = MagicMock(return_value=None)
+    def test_inserts_issue_for_current_driver(self, driver_client, db):
+        table = fake_table([])
+        db.table.return_value = table
+        payload = self.payload()
 
-        monkeypatch.setattr(f"{API}.report_issue_for_job", fake)
-        res = driver_client.post("/driver/report-issue", json=self.payload())
+        res = driver_client.post("/driver/report-issue", json=payload)
 
         assert res.status_code == 200
         assert res.json()["status"] == "SUCCESS"
         assert res.json()["message"] == "Issue successfully reported"
-        assert fake.call_args.args[1] == str(DRIVER_ID)
+        db.table.assert_called_once_with("Issue")
+        table.insert.assert_called_once_with({
+            "creator_id": str(DRIVER_ID),
+            "job_id": payload["job_id"],
+            "reason": payload["reason"],
+            "additional_details": payload["additional_details"],
+        })
 
     @pytest.mark.parametrize("missing", ["job_id", "reason", "additional_details"])
     def test_missing_field_is_422(self, driver_client, db, missing):
